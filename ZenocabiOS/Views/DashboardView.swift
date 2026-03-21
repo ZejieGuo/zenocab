@@ -9,7 +9,7 @@ public struct DashboardView: View {
     public init() {}
     
     public var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 40) {
                 Spacer()
                 
@@ -26,18 +26,16 @@ public struct DashboardView: View {
                 Spacer()
                 
                 VStack(spacing: 16) {
-                    NavigationLink(destination: GameContainerView(), isActive: $isPlaying) {
-                        Button(action: {
-                            isPlaying = true
-                        }) {
-                            Text("Start Chill Session")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.orange)
-                                .cornerRadius(16)
-                        }
+                    Button(action: {
+                        isPlaying = true
+                    }) {
+                        Text("Start Chill Session")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.orange)
+                            .cornerRadius(16)
                     }
                     
                     Button(action: {
@@ -59,6 +57,9 @@ public struct DashboardView: View {
                 Spacer()
             }
             .navigationBarHidden(true)
+            .navigationDestination(isPresented: $isPlaying) {
+                GameContainerView()
+            }
             .fileImporter(
                 isPresented: $showFileImporter,
                 allowedContentTypes: [.plainText, .commaSeparatedText],
@@ -68,7 +69,7 @@ public struct DashboardView: View {
                 case .success(let urls):
                     guard let fileUrl = urls.first else { return }
                     if fileUrl.startAccessingSecurityScopedResource() {
-                        if let content = try? String(contentsOf: fileUrl) {
+                        if let content = try? String(contentsOf: fileUrl, encoding: .utf8) {
                             self.importedText = content
                             print("Read \(content.count) characters. Ready for Backend /api/enrich!")
                         }

@@ -10,32 +10,32 @@ public struct GameContainerView: View {
         ("wunderbar", "wonderful")
     ]
     
-    private var scene: MatchGameScene {
-        let scene = MatchGameScene(size: CGSize(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height))
-        scene.scaleMode = .resizeFill
-        scene.activeWords = wordsToLearn
-        scene.onMatch = { word, latencyMs, wrongAttempts in
-            didMatchWord(word, latencyMs: latencyMs, wrongAttempts: wrongAttempts)
-        }
-        return scene
-    }
+    @State private var scene = MatchGameScene(size: .zero)
     
     public init() {}
     
     public var body: some View {
-        ZStack {
-            SpriteView(scene: scene)
-                .ignoresSafeArea()
-            
-            VStack {
-                Text("Chill Match")
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .padding()
-                    .background(Color.black.opacity(0.5))
-                    .cornerRadius(10)
-                    .padding(.top, 40)
-                Spacer()
+        GeometryReader { proxy in
+            ZStack {
+                SpriteView(scene: scene)
+                    .ignoresSafeArea()
+                
+                VStack {
+                    Text("Chill Match")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .padding()
+                        .background(Color.black.opacity(0.5))
+                        .cornerRadius(10)
+                        .padding(.top, 40)
+                    Spacer()
+                }
+            }
+            .onAppear {
+                configureScene(for: proxy.size)
+            }
+            .onChange(of: proxy.size) { _, newSize in
+                configureScene(for: newSize)
             }
         }
     }
@@ -56,6 +56,16 @@ public struct GameContainerView: View {
         print("Logged: \(word) | Latency: \(latencyMs)ms | Implied FSRS Grade: \(grade)")
         
         // TODO: Update SQLite via ZenocabCore GRDB DatabaseManager
+    }
+
+    private func configureScene(for size: CGSize) {
+        guard size.width > 0, size.height > 0 else { return }
+        scene.size = size
+        scene.scaleMode = .resizeFill
+        scene.activeWords = wordsToLearn
+        scene.onMatch = { word, latencyMs, wrongAttempts in
+            didMatchWord(word, latencyMs: latencyMs, wrongAttempts: wrongAttempts)
+        }
     }
 }
 
