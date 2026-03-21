@@ -10,7 +10,6 @@ def test_health():
     print("Health check passed:", response.json())
 
 def test_enrich_validation():
-    # Will fail API if no key, but should pass pydantic validation
     try:
         response = client.post("/api/enrich", json={"words": ["fuhren", "Bäume"], "context_text": "Wir fuhren durch den Wald und sahen viele Bäume."})
         print("Enrich status code:", response.status_code)
