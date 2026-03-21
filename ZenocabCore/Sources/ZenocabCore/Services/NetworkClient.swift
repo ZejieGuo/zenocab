@@ -65,7 +65,7 @@ public class NetworkClient {
     private let session: URLSession
     private let baseURL: URL
     
-    public init(baseURL: URL = URL(string: "http://192.168.1.29:8000")!, session: URLSession = .shared) {
+    public init(baseURL: URL = URL(string: "http://localhost:8000")!, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.session = session
     }
