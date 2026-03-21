@@ -11,22 +11,33 @@ public enum SessionSpeedMode: String, Codable, CaseIterable, Identifiable {
     public var spawnInterval: TimeInterval {
         switch self {
         case .easy:
-            return 2.0
+            return 2.4
         case .medium:
-            return 1.2
+            return 1.7
         case .hard:
-            return 0.7
+            return 1.1
         }
     }
 
     public var bubbleLifetime: TimeInterval {
         switch self {
         case .easy:
-            return 12.0
+            return 14.0
         case .medium:
-            return 8.0
+            return 10.0
         case .hard:
-            return 5.0
+            return 7.0
+        }
+    }
+
+    public var movementSpeedRange: ClosedRange<CGFloat> {
+        switch self {
+        case .easy:
+            return 34...52
+        case .medium:
+            return 48...68
+        case .hard:
+            return 60...82
         }
     }
 
@@ -49,7 +60,7 @@ public struct DeckSession: Codable, FetchableRecord, PersistableRecord, Identifi
         id: String = UUID().uuidString,
         name: String,
         sourceTextHash: String? = nil,
-        speedMode: SessionSpeedMode = .medium,
+        speedMode: SessionSpeedMode = .easy,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {

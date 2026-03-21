@@ -47,7 +47,7 @@ public final class DatabaseManager {
                 t.column("id", .text).primaryKey()
                 t.column("name", .text).notNull()
                 t.column("sourceTextHash", .text)
-                t.column("speedMode", .text).notNull().defaults(to: SessionSpeedMode.medium.rawValue)
+                t.column("speedMode", .text).notNull().defaults(to: SessionSpeedMode.easy.rawValue)
                 t.column("createdAt", .datetime).notNull()
                 t.column("updatedAt", .datetime).notNull()
             }
@@ -189,7 +189,7 @@ public final class DatabaseManager {
                 SET updatedAt = ?, speedMode = COALESCE(speedMode, ?)
                 WHERE id = ?
                 """,
-                arguments: [Date(), SessionSpeedMode.medium.rawValue, sessionId]
+                arguments: [Date(), SessionSpeedMode.easy.rawValue, sessionId]
             )
 
             return AddCardsResult(generated: cards.count, added: added, skipped: skipped)

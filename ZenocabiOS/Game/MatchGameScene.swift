@@ -10,7 +10,7 @@ private enum BubbleSide {
 private final class BubbleNode: SKShapeNode {
     let cardId: String
     let side: BubbleSide
-    let radius: CGFloat
+    let bubbleSize: CGSize
     var velocity: CGVector
     var spawnedAt: TimeInterval
     var isRemoving = false
@@ -22,21 +22,31 @@ private final class BubbleNode: SKShapeNode {
         cardId: String,
         side: BubbleSide,
         text: String,
-        radius: CGFloat,
+        bubbleSize: CGSize,
         fillColor: UIColor,
         velocity: CGVector,
         spawnedAt: TimeInterval
     ) {
         self.cardId = cardId
         self.side = side
-        self.radius = radius
+        self.bubbleSize = bubbleSize
         self.velocity = velocity
         self.spawnedAt = spawnedAt
         self.baseFillColor = fillColor
         self.labelNode = SKLabelNode(text: BubbleNode.displayText(text))
         super.init()
 
-        path = BubbleNode.roundedTrianglePath(radius: radius, cornerRadius: min(16, radius * 0.24))
+        path = CGPath(
+            roundedRect: CGRect(
+                x: -bubbleSize.width / 2,
+                y: -bubbleSize.height / 2,
+                width: bubbleSize.width,
+                height: bubbleSize.height
+            ),
+            cornerWidth: min(20, bubbleSize.height * 0.42),
+            cornerHeight: min(20, bubbleSize.height * 0.42),
+            transform: nil
+        )
         self.fillColor = fillColor
         strokeColor = UIColor.white.withAlphaComponent(0.9)
         lineWidth = 2.0
@@ -46,13 +56,13 @@ private final class BubbleNode: SKShapeNode {
         name = "bubble"
         zPosition = 10
 
-        labelNode.fontSize = max(12, radius * 0.36)
+        labelNode.fontSize = min(19, max(13, bubbleSize.height * 0.32))
         labelNode.fontColor = .white
         labelNode.verticalAlignmentMode = .center
         labelNode.horizontalAlignmentMode = .center
         labelNode.numberOfLines = 2
-        labelNode.preferredMaxLayoutWidth = radius * 1.45
-        labelNode.position = CGPoint(x: 0, y: -radius * 0.08)
+        labelNode.preferredMaxLayoutWidth = bubbleSize.width - 24
+        labelNode.position = CGPoint(x: 0, y: -bubbleSize.height * 0.05)
         addChild(labelNode)
     }
 
@@ -76,45 +86,9 @@ private final class BubbleNode: SKShapeNode {
 
     private static func displayText(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count > 22 else { return trimmed }
-        let idx = trimmed.index(trimmed.startIndex, offsetBy: 22)
+        guard trimmed.count > 28 else { return trimmed }
+        let idx = trimmed.index(trimmed.startIndex, offsetBy: 28)
         return "\(trimmed[..<idx])…"
-    }
-
-    private static func roundedTrianglePath(radius: CGFloat, cornerRadius: CGFloat) -> CGPath {
-        let points = [
-            CGPoint(x: 0, y: radius),
-            CGPoint(x: radius * 0.9, y: -radius * 0.62),
-            CGPoint(x: -radius * 0.9, y: -radius * 0.62)
-        ]
-        let path = UIBezierPath()
-
-        for index in points.indices {
-            let current = points[index]
-            let previous = points[(index - 1 + points.count) % points.count]
-            let next = points[(index + 1) % points.count]
-
-            let start = point(from: current, toward: previous, distance: cornerRadius)
-            let end = point(from: current, toward: next, distance: cornerRadius)
-
-            if index == 0 {
-                path.move(to: start)
-            } else {
-                path.addLine(to: start)
-            }
-            path.addQuadCurve(to: end, controlPoint: current)
-        }
-
-        path.close()
-        return path.cgPath
-    }
-
-    private static func point(from origin: CGPoint, toward destination: CGPoint, distance: CGFloat) -> CGPoint {
-        let dx = destination.x - origin.x
-        let dy = destination.y - origin.y
-        let length = max(sqrt(dx * dx + dy * dy), 0.001)
-        let ratio = distance / length
-        return CGPoint(x: origin.x + dx * ratio, y: origin.y + dy * ratio)
     }
 }
 
@@ -123,7 +97,7 @@ public class MatchGameScene: SKScene {
 
     private var allCards: [DeckCard] = []
     private var pendingCards: [DeckCard] = []
-    private var speedMode: SessionSpeedMode = .medium
+    private var speedMode: SessionSpeedMode = .easy
     private var bubbles: [BubbleNode] = []
     private var selectedBubble: BubbleNode?
     private var firstSelectionTime: CFAbsoluteTime?
@@ -181,40 +155,49 @@ public class MatchGameScene: SKScene {
         color: UIColor,
         spawnedAt: TimeInterval
     ) {
-        let radius = radiusForText(text)
+        let bubbleSize = bubbleSize(for: text)
         let bubble = BubbleNode(
             cardId: card.id,
             side: side,
             text: text,
-            radius: radius,
+            bubbleSize: bubbleSize,
             fillColor: color,
             velocity: randomVelocity(),
             spawnedAt: spawnedAt
         )
-        bubble.position = randomPosition(radius: radius)
+        bubble.position = randomPosition(for: bubbleSize)
         bubbles.append(bubble)
         addChild(bubble)
     }
 
-    private func radiusForText(_ text: String) -> CGFloat {
-        let count = CGFloat(text.trimmingCharacters(in: .whitespacesAndNewlines).count)
-        return min(78, max(40, 36 + count * 1.25))
+    private func bubbleSize(for text: String) -> CGSize {
+        let trimmedCount = CGFloat(text.trimmingCharacters(in: .whitespacesAndNewlines).count)
+        let width = min(220, max(96, 78 + trimmedCount * 5.2))
+        return CGSize(width: width, height: 58)
     }
 
     private func randomVelocity() -> CGVector {
-        let speed = CGFloat.random(in: 75...130)
+        let speed = CGFloat.random(in: speedMode.movementSpeedRange)
         let angle = CGFloat.random(in: 0...(2 * .pi))
         return CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed)
     }
 
-    private func randomPosition(radius: CGFloat) -> CGPoint {
-        let xRange = radius...(size.width - radius)
-        let yRange = (radius + 90)...(size.height - radius - 50)
+    private func randomPosition(for bubbleSize: CGSize) -> CGPoint {
+        let halfWidth = bubbleSize.width / 2
+        let halfHeight = bubbleSize.height / 2
+        let xRange = halfWidth...(size.width - halfWidth)
+        let yRange = (halfHeight + 90)...(size.height - halfHeight - 50)
 
         for _ in 0..<40 {
             let candidate = CGPoint(x: CGFloat.random(in: xRange), y: CGFloat.random(in: yRange))
+            let candidateFrame = CGRect(
+                x: candidate.x - halfWidth - 16,
+                y: candidate.y - halfHeight - 16,
+                width: bubbleSize.width + 32,
+                height: bubbleSize.height + 32
+            )
             let hasOverlap = bubbles.contains { existing in
-                existing.parent != nil && existing.position.distance(to: candidate) < (existing.radius + radius + 24)
+                existing.parent != nil && existing.frame.insetBy(dx: -16, dy: -16).intersects(candidateFrame)
             }
             if !hasOverlap {
                 return candidate
@@ -255,10 +238,12 @@ public class MatchGameScene: SKScene {
     }
 
     private func bounceIfNeeded(_ bubble: BubbleNode) {
-        let minX = bubble.radius
-        let maxX = size.width - bubble.radius
-        let minY = bubble.radius + 50
-        let maxY = size.height - bubble.radius - 30
+        let halfWidth = bubble.bubbleSize.width / 2
+        let halfHeight = bubble.bubbleSize.height / 2
+        let minX = halfWidth
+        let maxX = size.width - halfWidth
+        let minY = halfHeight + 50
+        let maxY = size.height - halfHeight - 30
 
         if bubble.position.x <= minX {
             bubble.position.x = minX
@@ -283,7 +268,7 @@ public class MatchGameScene: SKScene {
             .sequence([
                 .group([
                     .fadeOut(withDuration: 0.35),
-                    .scale(to: 0.85, duration: 0.35)
+                    .scaleX(to: 0.92, y: 0.92, duration: 0.35)
                 ]),
                 .removeFromParent()
             ])
@@ -386,20 +371,12 @@ public class MatchGameScene: SKScene {
         bubble.run(
             .sequence([
                 .group([
-                    .scale(to: 1.18, duration: 0.14),
+                    .scaleX(to: 1.08, y: 1.08, duration: 0.14),
                     .fadeOut(withDuration: 0.14)
                 ]),
                 .removeFromParent()
             ])
         )
         bubbles.removeAll { $0 === bubble }
-    }
-}
-
-private extension CGPoint {
-    func distance(to point: CGPoint) -> CGFloat {
-        let dx = x - point.x
-        let dy = y - point.y
-        return sqrt(dx * dx + dy * dy)
     }
 }

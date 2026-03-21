@@ -35,7 +35,7 @@ public struct DashboardView: View {
     @State private var saveChoice: SessionSaveChoice = .createNew
     @State private var newSessionName = ""
     @State private var selectedExistingSessionId: String?
-    @State private var selectedSpeedMode: SessionSpeedMode = .medium
+    @State private var selectedSpeedMode: SessionSpeedMode = .easy
     @State private var isGenerating = false
     @State private var generationError: String?
     @State private var saveSummary: String?
@@ -107,6 +107,10 @@ public struct DashboardView: View {
             }
             .onAppear {
                 loadSessions()
+            }
+            .onChange(of: saveChoice) { _, newValue in
+                guard newValue == .addToExisting, selectedExistingSessionId == nil else { return }
+                selectedExistingSessionId = sessionSummaries.first?.id
             }
         }
     }
@@ -208,6 +212,10 @@ public struct DashboardView: View {
                 TextField("Session name (optional)", text: $newSessionName)
                     .textFieldStyle(.roundedBorder)
             } else {
+                Text("Append this generated deck into one of your saved sessions.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+
                 Picker("Existing Session", selection: $selectedExistingSessionId) {
                     Text("Choose a session").tag(String?.none)
                     ForEach(sessionSummaries) { session in
@@ -319,7 +327,7 @@ public struct DashboardView: View {
                     if cards.isEmpty {
                         generationError = "No vocabulary pairs were generated. Try longer text."
                     }
-                    selectedSpeedMode = .medium
+                    selectedSpeedMode = .easy
                     isGenerating = false
                 }
             } catch {
@@ -402,11 +410,12 @@ public struct DashboardView: View {
     private func resetPostSaveInputs() {
         generatedDeck = []
         newSessionName = ""
+        selectedSpeedMode = .easy
         selectedExistingSessionId = sessionSummaries.first?.id
     }
 
     private func speedModeDescription(_ mode: SessionSpeedMode) -> String {
-        "\(mode.title): bubbles spawn every \(mode.spawnInterval.formatted(.number.precision(.fractionLength(1))))s and fade after \(Int(mode.bubbleLifetime))s."
+        "\(mode.title): calmer motion, bubbles spawn every \(mode.spawnInterval.formatted(.number.precision(.fractionLength(1))))s and fade after \(Int(mode.bubbleLifetime))s."
     }
 
     private func sourceTextHash(_ text: String) -> String {
