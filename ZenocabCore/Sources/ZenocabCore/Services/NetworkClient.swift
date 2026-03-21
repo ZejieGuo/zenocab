@@ -22,12 +22,50 @@ public struct EnrichResponse: Decodable {
     public let items: [EnrichedWord]
 }
 
+public enum SourceLanguageHint: String, Encodable, CaseIterable {
+    case auto
+    case en
+    case de
+}
+
+public struct DeckBuildRequest: Encodable {
+    public let text: String
+    public let source_language: String
+    public let max_cards: Int
+
+    public init(text: String, sourceLanguage: SourceLanguageHint = .auto, maxCards: Int = 12) {
+        self.text = text
+        self.source_language = sourceLanguage.rawValue
+        self.max_cards = maxCards
+    }
+}
+
+public struct DeckCard: Decodable, Identifiable, Hashable {
+    public let id: String
+    public let source_text: String
+    public let target_text: String
+    public let source_lang: String
+    public let target_lang: String
+
+    public init(id: String, source_text: String, target_text: String, source_lang: String, target_lang: String) {
+        self.id = id
+        self.source_text = source_text
+        self.target_text = target_text
+        self.source_lang = source_lang
+        self.target_lang = target_lang
+    }
+}
+
+public struct DeckBuildResponse: Decodable {
+    public let cards: [DeckCard]
+}
+
 @available(macOS 12.0, iOS 15.0, *)
 public class NetworkClient {
     private let session: URLSession
     private let baseURL: URL
     
-    public init(baseURL: URL = URL(string: "http://localhost:8000")!, session: URLSession = .shared) {
+    public init(baseURL: URL = URL(string: "http://192.168.1.29:8000")!, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.session = session
     }
@@ -49,5 +87,28 @@ public class NetworkClient {
         
         let apiResponse = try JSONDecoder().decode(EnrichResponse.self, from: data)
         return apiResponse.items
+    }
+
+    public func buildDeck(
+        from text: String,
+        sourceLanguage: SourceLanguageHint = .auto,
+        maxCards: Int = 12
+    ) async throws -> [DeckCard] {
+        let url = baseURL.appendingPathComponent("/api/deck/from-text")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let payload = DeckBuildRequest(text: text, sourceLanguage: sourceLanguage, maxCards: maxCards)
+        request.httpBody = try JSONEncoder().encode(payload)
+
+        let (data, response) = try await session.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+
+        let apiResponse = try JSONDecoder().decode(DeckBuildResponse.self, from: data)
+        return apiResponse.cards
     }
 }

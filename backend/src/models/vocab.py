@@ -14,3 +14,24 @@ class EnrichedWord(BaseModel):
 
 class EnrichResponse(BaseModel):
     items: List[EnrichedWord] = Field(description="List of enriched vocabulary items")
+
+
+class DeckBuildRequest(BaseModel):
+    text: str = Field(..., min_length=1, description="Raw pasted source text in English or German")
+    source_language: Optional[str] = Field(
+        "auto",
+        description="Language hint: auto, en, or de",
+    )
+    max_cards: int = Field(12, ge=1, le=30, description="Maximum number of deck cards to generate")
+
+
+class DeckCard(BaseModel):
+    id: str = Field(..., description="Stable identifier for a source-target pair")
+    source_text: str = Field(..., description="Text shown on the source-language bubble")
+    target_text: str = Field(..., description="Matching translation bubble text")
+    source_lang: str = Field(..., description="Source language code, en or de")
+    target_lang: str = Field(..., description="Target language code, en or de")
+
+
+class DeckBuildResponse(BaseModel):
+    cards: List[DeckCard] = Field(description="Deck cards for the Chill Session bubble matcher")

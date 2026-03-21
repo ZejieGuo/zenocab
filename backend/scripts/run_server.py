@@ -6,7 +6,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 
 from fastapi import FastAPI, HTTPException
 from src.services.ai_service import AIService
-from src.models.vocab import EnrichRequest, EnrichResponse
+from src.models.vocab import (
+    EnrichRequest,
+    EnrichResponse,
+    DeckBuildRequest,
+    DeckBuildResponse,
+)
 
 app = FastAPI(title="Zenocab Hybrid Edge API", version="0.2.0")
 ai_service = AIService()
@@ -25,6 +30,20 @@ def enrich_vocabulary(request: EnrichRequest):
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"AI enrichment failed: {str(e)}")
+
+
+@app.post("/api/deck/from-text", response_model=DeckBuildResponse)
+def build_deck_from_text(request: DeckBuildRequest):
+    """
+    Endpoint for the iOS app to build an EN<->DE deck directly from pasted text.
+    """
+    if not request.text or not request.text.strip():
+        raise HTTPException(status_code=400, detail="Text must not be empty.")
+
+    try:
+        return ai_service.build_deck_from_text(request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Deck generation failed: {str(e)}")
 
 @app.get("/health")
 def health_check():

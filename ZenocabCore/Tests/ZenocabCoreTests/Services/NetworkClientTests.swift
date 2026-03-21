@@ -58,4 +58,39 @@ final class NetworkClientTests: XCTestCase {
         XCTAssertEqual(words[0].lemma, "fahren")
         XCTAssertEqual(words[0].definition, "to drive")
     }
+
+    func testBuildDeckDecodesProperly() async throws {
+        let mockJSON = """
+        {
+          "cards": [
+            {
+              "id": "abc123",
+              "source_text": "fahren",
+              "target_text": "to drive",
+              "source_lang": "de",
+              "target_lang": "en"
+            }
+          ]
+        }
+        """
+        let mockData = mockJSON.data(using: .utf8)!
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.url?.path, "/api/deck/from-text")
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, mockData)
+        }
+
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        let session = URLSession(configuration: config)
+
+        let client = NetworkClient(session: session)
+        let cards = try await client.buildDeck(from: "Wir fahren.")
+
+        XCTAssertEqual(cards.count, 1)
+        XCTAssertEqual(cards[0].id, "abc123")
+        XCTAssertEqual(cards[0].source_text, "fahren")
+        XCTAssertEqual(cards[0].target_text, "to drive")
+    }
 }
