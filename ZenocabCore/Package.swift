@@ -1,8 +1,9 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 5.9
 import PackageDescription
 
 let package = Package(
     name: "ZenocabCore",
+    platforms: [.iOS(.v14), .macOS(.v13)],
     products: [
         .library(name: "ZenocabCore", targets: ["ZenocabCore"])
     ],

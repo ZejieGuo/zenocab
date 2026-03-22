@@ -30,34 +30,22 @@ public struct GameContainerView: View {
                 SpriteView(scene: scene)
                     .ignoresSafeArea()
 
-                VStack(spacing: 10) {
-                    Text(sessionName)
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(Color.black.opacity(0.45))
-                        .clipShape(Capsule())
-
-                    Text("\(speedMode.title) mode")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundColor(Color.white.opacity(0.85))
-
+                VStack(spacing: 0) {
                     Spacer()
-
                     if let loadError {
                         Text(loadError)
-                            .font(.footnote)
-                            .foregroundColor(.white)
+                            .font(.system(size: 14, weight: .regular, design: .default))
+                            .foregroundColor(ZenocabTheme.softWhite)
                             .padding()
-                            .background(Color.black.opacity(0.45))
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .background(ZenocabTheme.warning.opacity(0.92))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 30)
                     }
                 }
-                .padding(.top, 36)
-                .padding(.bottom, 30)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .background(Color.black)
+            .background(ZenocabTheme.ink)
             .onAppear {
                 loadDeck()
                 configureScene(for: proxy.size)
@@ -66,6 +54,10 @@ public struct GameContainerView: View {
                 configureScene(for: newSize)
             }
         }
+        .navigationTitle(sessionName)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
     }
 
     private func loadDeck() {

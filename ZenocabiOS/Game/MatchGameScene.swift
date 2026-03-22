@@ -1,4 +1,5 @@
 import SpriteKit
+import SwiftUI
 import UIKit
 import ZenocabCore
 
@@ -8,6 +9,8 @@ private enum BubbleSide {
 }
 
 private final class BubbleNode: SKShapeNode {
+    private static let selectedStrokeColor = UIColor(red: 0.859, green: 0.973, blue: 0.506, alpha: 1.0)
+
     let cardId: String
     let side: BubbleSide
     let bubbleSize: CGSize
@@ -56,8 +59,9 @@ private final class BubbleNode: SKShapeNode {
         name = "bubble"
         zPosition = 10
 
+        labelNode.fontName = UIFont.systemFont(ofSize: min(19, max(13, bubbleSize.height * 0.32)), weight: .semibold).fontName
         labelNode.fontSize = min(19, max(13, bubbleSize.height * 0.32))
-        labelNode.fontColor = .white
+        labelNode.fontColor = BubbleNode.preferredLabelColor(for: fillColor)
         labelNode.verticalAlignmentMode = .center
         labelNode.horizontalAlignmentMode = .center
         labelNode.numberOfLines = 2
@@ -72,12 +76,12 @@ private final class BubbleNode: SKShapeNode {
 
     func setSelected(_ selected: Bool) {
         lineWidth = selected ? 6.0 : 2.0
-        strokeColor = selected ? UIColor.systemYellow : UIColor.white.withAlphaComponent(0.9)
+        strokeColor = selected ? Self.selectedStrokeColor : UIColor.white.withAlphaComponent(0.9)
         zPosition = selected ? 60 : 10
     }
 
     func pulseWrongState() {
-        fillColor = UIColor(red: 0.92, green: 0.68, blue: 0.36, alpha: 1.0)
+        fillColor = UIColor(red: 0.886, green: 0.388, blue: 0.557, alpha: 1.0)
     }
 
     func restoreColor() {
@@ -89,6 +93,18 @@ private final class BubbleNode: SKShapeNode {
         guard trimmed.count > 28 else { return trimmed }
         let idx = trimmed.index(trimmed.startIndex, offsetBy: 28)
         return "\(trimmed[..<idx])…"
+    }
+
+    private static func preferredLabelColor(for color: UIColor) -> UIColor {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let brightness = (red * 299 + green * 587 + blue * 114) / 1000
+        return brightness > 0.7
+            ? UIColor(red: 0.141, green: 0.145, blue: 0.161, alpha: 1.0)
+            : UIColor(red: 0.968, green: 0.968, blue: 0.968, alpha: 1.0)
     }
 }
 
@@ -104,9 +120,10 @@ public class MatchGameScene: SKScene {
     private var wrongAttemptsSinceFirstSelection = 0
     private var lastUpdateTime: TimeInterval = 0
     private var nextSpawnTime: TimeInterval?
+    private let topReservedSpace: CGFloat = 132
 
     public override func didMove(to view: SKView) {
-        backgroundColor = SKColor(red: 0.09, green: 0.1, blue: 0.13, alpha: 1.0)
+        backgroundColor = SKColor(red: 0.141, green: 0.145, blue: 0.161, alpha: 1.0)
         resetScene()
     }
 
@@ -144,8 +161,8 @@ public class MatchGameScene: SKScene {
         let card = pendingCards.removeFirst()
         let now = CFAbsoluteTimeGetCurrent()
 
-        createBubble(for: card, side: .source, text: card.source_text, color: UIColor.systemOrange, spawnedAt: now)
-        createBubble(for: card, side: .target, text: card.target_text, color: UIColor.systemTeal, spawnedAt: now)
+        createBubble(for: card, side: .source, text: card.source_text, color: UIColor(red: 0.251, green: 0.608, blue: 0.925, alpha: 1.0), spawnedAt: now)
+        createBubble(for: card, side: .target, text: card.target_text, color: UIColor(red: 0.855, green: 0.836, blue: 0.992, alpha: 1.0), spawnedAt: now)
     }
 
     private func createBubble(
@@ -186,7 +203,7 @@ public class MatchGameScene: SKScene {
         let halfWidth = bubbleSize.width / 2
         let halfHeight = bubbleSize.height / 2
         let xRange = halfWidth...(size.width - halfWidth)
-        let yRange = (halfHeight + 90)...(size.height - halfHeight - 50)
+        let yRange = (halfHeight + 50)...(size.height - halfHeight - topReservedSpace)
 
         for _ in 0..<40 {
             let candidate = CGPoint(x: CGFloat.random(in: xRange), y: CGFloat.random(in: yRange))
@@ -242,8 +259,8 @@ public class MatchGameScene: SKScene {
         let halfHeight = bubble.bubbleSize.height / 2
         let minX = halfWidth
         let maxX = size.width - halfWidth
-        let minY = halfHeight + 50
-        let maxY = size.height - halfHeight - 30
+        let minY = halfHeight + 30
+        let maxY = size.height - halfHeight - topReservedSpace
 
         if bubble.position.x <= minX {
             bubble.position.x = minX
