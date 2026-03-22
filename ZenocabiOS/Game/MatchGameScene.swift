@@ -36,7 +36,7 @@ private final class BubbleNode: SKShapeNode {
         self.velocity = velocity
         self.spawnedAt = spawnedAt
         self.baseFillColor = fillColor
-        self.labelNode = SKLabelNode(text: BubbleNode.displayText(text))
+        self.labelNode = SKLabelNode()
         super.init()
 
         path = CGPath(
@@ -59,12 +59,17 @@ private final class BubbleNode: SKShapeNode {
         name = "bubble"
         zPosition = 10
 
-        labelNode.fontName = UIFont.systemFont(ofSize: min(19, max(13, bubbleSize.height * 0.32)), weight: .semibold).fontName
-        labelNode.fontSize = min(19, max(13, bubbleSize.height * 0.32))
-        labelNode.fontColor = BubbleNode.preferredLabelColor(for: fillColor)
+        let labelFontSize = BubbleNode.labelFontSize(for: text, bubbleSize: bubbleSize)
+        labelNode.attributedText = NSAttributedString(
+            string: BubbleNode.displayText(text),
+            attributes: [
+                .font: UIFont.systemFont(ofSize: labelFontSize, weight: .medium),
+                .foregroundColor: BubbleNode.preferredLabelColor(for: fillColor)
+            ]
+        )
         labelNode.verticalAlignmentMode = .center
         labelNode.horizontalAlignmentMode = .center
-        labelNode.numberOfLines = 2
+        labelNode.numberOfLines = 1
         labelNode.preferredMaxLayoutWidth = bubbleSize.width - 24
         labelNode.position = CGPoint(x: 0, y: -bubbleSize.height * 0.05)
         addChild(labelNode)
@@ -90,9 +95,23 @@ private final class BubbleNode: SKShapeNode {
 
     private static func displayText(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count > 28 else { return trimmed }
-        let idx = trimmed.index(trimmed.startIndex, offsetBy: 28)
+        guard trimmed.count > 36 else { return trimmed }
+        let idx = trimmed.index(trimmed.startIndex, offsetBy: 36)
         return "\(trimmed[..<idx])…"
+    }
+
+    private static func labelFontSize(for text: String, bubbleSize: CGSize) -> CGFloat {
+        let characterCount = text.trimmingCharacters(in: .whitespacesAndNewlines).count
+        let baseSize = bubbleSize.height * 0.32
+
+        switch characterCount {
+        case 0...14:
+            return min(19, max(15, baseSize))
+        case 15...22:
+            return min(18, max(14, baseSize - 1))
+        default:
+            return min(17, max(13, baseSize - 2))
+        }
     }
 
     private static func preferredLabelColor(for color: UIColor) -> UIColor {
@@ -189,7 +208,7 @@ public class MatchGameScene: SKScene {
 
     private func bubbleSize(for text: String) -> CGSize {
         let trimmedCount = CGFloat(text.trimmingCharacters(in: .whitespacesAndNewlines).count)
-        let width = min(220, max(96, 78 + trimmedCount * 5.2))
+        let width = min(300, max(110, 86 + trimmedCount * 7.2))
         return CGSize(width: width, height: 58)
     }
 
