@@ -250,7 +250,7 @@ public struct DashboardView: View {
                 .font(sectionTitleFont)
                 .foregroundColor(ZenocabTheme.ink)
 
-            Text("Paste a paragraph, article, or a few sentences. We’ll extract a matching deck you can save or append to an existing session.")
+            Text("Paste a paragraph, article, a few sentences, or a single webpage link (http/https). For links we fetch the page and use the main text only—no images. Then we’ll build a deck you can save or append to an existing session.")
                 .font(captionFont)
                 .foregroundColor(ZenocabTheme.mutedInk)
 
@@ -432,9 +432,19 @@ public struct DashboardView: View {
         generatedDeck.isEmpty || dbManager == nil || (saveChoice == .addToExisting && selectedExistingSessionId == nil)
     }
 
+    private func singleHTTPURLString(from trimmed: String) -> String? {
+        let parts = trimmed.split { $0.isWhitespace || $0.isNewline }
+        guard parts.count == 1, let single = parts.first.map(String.init) else { return nil }
+        guard let url = URL(string: single), let scheme = url.scheme?.lowercased() else { return nil }
+        guard scheme == "http" || scheme == "https", url.host != nil else { return nil }
+        return single
+    }
+
     private func generateDeck() {
         let trimmed = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+
+        let pastedURL = singleHTTPURLString(from: trimmed)
 
         isGenerating = true
         generationError = nil
@@ -443,22 +453,40 @@ public struct DashboardView: View {
 
         Task {
             do {
-                let cards = try await networkClient.buildDeck(
-                    from: trimmed,
-                    sourceLanguage: sourceLanguage,
-                    maxCards: 12
-                )
+                let cards: [DeckCard]
+                if let pastedURL {
+                    cards = try await networkClient.buildDeck(
+                        fromURL: pastedURL,
+                        sourceLanguage: sourceLanguage,
+                        maxCards: 12
+                    )
+                } else {
+                    cards = try await networkClient.buildDeck(
+                        from: trimmed,
+                        sourceLanguage: sourceLanguage,
+                        maxCards: 12
+                    )
+                }
                 await MainActor.run {
                     generatedDeck = cards
                     if cards.isEmpty {
-                        generationError = "No vocabulary pairs were generated. Try longer text."
+                        generationError = "No vocabulary pairs were generated. Try longer text or a different page."
                     }
                     selectedSpeedMode = .easy
                     isGenerating = false
                 }
+            } catch let httpError as ZenocabHTTPError {
+                await MainActor.run {
+                    generationError = httpError.errorDescription ?? "Request failed."
+                    isGenerating = false
+                }
             } catch {
                 await MainActor.run {
-                    generationError = "Deck generation failed. Make sure backend is reachable from the app."
+                    if pastedURL != nil {
+                        generationError = "Could not build from this link. Check the URL, your network, and that the backend is running—or paste the article text instead."
+                    } else {
+                        generationError = "Deck generation failed. Make sure backend is reachable from the app."
+                    }
                     isGenerating = false
                 }
             }

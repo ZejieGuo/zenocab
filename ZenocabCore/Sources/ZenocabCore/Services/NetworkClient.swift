@@ -40,6 +40,35 @@ public struct DeckBuildRequest: Encodable {
     }
 }
 
+public struct DeckFromURLRequest: Encodable {
+    public let url: String
+    public let source_language: String
+    public let max_cards: Int
+
+    public init(url: String, sourceLanguage: SourceLanguageHint = .auto, maxCards: Int = 12) {
+        self.url = url
+        self.source_language = sourceLanguage.rawValue
+        self.max_cards = maxCards
+    }
+}
+
+/// Thrown when the API returns a non-200 with an optional FastAPI `detail` message.
+public struct ZenocabHTTPError: Error, LocalizedError {
+    public let statusCode: Int
+    public let message: String?
+
+    public var errorDescription: String? {
+        if let message, !message.isEmpty {
+            return message
+        }
+        return "The server returned an error (\(statusCode))."
+    }
+}
+
+private struct FastAPIDetailEnvelope: Decodable {
+    let detail: String?
+}
+
 public struct DeckCard: Decodable, Identifiable, Hashable {
     public let id: String
     public let source_text: String
@@ -65,7 +94,7 @@ public class NetworkClient {
     private let session: URLSession
     private let baseURL: URL
     
-    public init(baseURL: URL = URL(string: "http://localhost:8000")!, session: URLSession = .shared) {
+    public init(baseURL: URL = URL(string: "http://192.168.1.29:8000")!, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.session = session
     }
@@ -106,6 +135,33 @@ public class NetworkClient {
 
         guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
             throw URLError(.badServerResponse)
+        }
+
+        let apiResponse = try JSONDecoder().decode(DeckBuildResponse.self, from: data)
+        return apiResponse.cards
+    }
+
+    public func buildDeck(
+        fromURL urlString: String,
+        sourceLanguage: SourceLanguageHint = .auto,
+        maxCards: Int = 12
+    ) async throws -> [DeckCard] {
+        let url = baseURL.appendingPathComponent("/api/deck/from-url")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let payload = DeckFromURLRequest(url: urlString, sourceLanguage: sourceLanguage, maxCards: maxCards)
+        request.httpBody = try JSONEncoder().encode(payload)
+
+        let (data, response) = try await session.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw URLError(.badServerResponse)
+        }
+        if httpResponse.statusCode != 200 {
+            let detail = (try? JSONDecoder().decode(FastAPIDetailEnvelope.self, from: data))?.detail
+            throw ZenocabHTTPError(statusCode: httpResponse.statusCode, message: detail)
         }
 
         let apiResponse = try JSONDecoder().decode(DeckBuildResponse.self, from: data)

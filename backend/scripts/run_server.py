@@ -11,7 +11,9 @@ from src.models.vocab import (
     EnrichResponse,
     DeckBuildRequest,
     DeckBuildResponse,
+    DeckFromURLRequest,
 )
+from src.services.web_extract import WebExtractError
 
 app = FastAPI(title="Zenocab Hybrid Edge API", version="0.2.0")
 ai_service = AIService()
@@ -44,6 +46,20 @@ def build_deck_from_text(request: DeckBuildRequest):
         return ai_service.build_deck_from_text(request)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Deck generation failed: {str(e)}")
+
+
+@app.post("/api/deck/from-url", response_model=DeckBuildResponse)
+def build_deck_from_url(request: DeckFromURLRequest):
+    """
+    Fetch a webpage, extract main text (no images), and build an EN<->DE deck.
+    """
+    try:
+        return ai_service.build_deck_from_url(request)
+    except WebExtractError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Deck generation failed: {str(e)}") from e
+
 
 @app.get("/health")
 def health_check():

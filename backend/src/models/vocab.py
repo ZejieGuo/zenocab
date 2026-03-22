@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, HttpUrl
 from typing import List, Optional
 
 class EnrichRequest(BaseModel):
@@ -18,6 +18,15 @@ class EnrichResponse(BaseModel):
 
 class DeckBuildRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Raw pasted source text in English or German")
+    source_language: Optional[str] = Field(
+        "auto",
+        description="Language hint: auto, en, or de",
+    )
+    max_cards: int = Field(12, ge=1, le=30, description="Maximum number of deck cards to generate")
+
+
+class DeckFromURLRequest(BaseModel):
+    url: HttpUrl = Field(..., description="HTTP(S) page to fetch; main text is extracted for the deck")
     source_language: Optional[str] = Field(
         "auto",
         description="Language hint: auto, en, or de",

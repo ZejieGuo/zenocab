@@ -6,6 +6,7 @@ from src.models.vocab import (
     DeckBuildRequest,
     DeckBuildResponse,
     DeckCard,
+    DeckFromURLRequest,
 )
 from dotenv import load_dotenv
 
@@ -154,3 +155,15 @@ class AIService:
                 break
 
         return DeckBuildResponse(cards=normalized_cards)
+
+    def build_deck_from_url(self, request: DeckFromURLRequest) -> DeckBuildResponse:
+        from src.services.web_extract import fetch_and_extract_text
+
+        url_str = str(request.url)
+        text = fetch_and_extract_text(url_str)
+        inner = DeckBuildRequest(
+            text=text,
+            source_language=request.source_language,
+            max_cards=request.max_cards,
+        )
+        return self.build_deck_from_text(inner)
