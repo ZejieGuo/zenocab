@@ -1,0 +1,5 @@
+Artwork by OpenMoji (https://openmoji.org/).
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+Source: https://github.com/hfg-gmuend/openmoji/tree/master/color/svg
+Files: 1F309.svg, 2601.svg, 1F33C.svg, 1F327.svg (unmodified).

@@ -1,8 +1,6 @@
 import os
 import hashlib
 from src.models.vocab import (
-    EnrichRequest,
-    EnrichResponse,
     DeckBuildRequest,
     DeckBuildResponse,
     DeckCard,
@@ -33,43 +31,6 @@ class AIService:
             self._client = genai.Client(api_key=api_key)
         return self._client
 
-    def enrich_words(self, request: EnrichRequest) -> EnrichResponse:
-        """
-        Enriches a list of German words. Lemmatizes them, gets definitions,
-        and provides example sentences (using context_text if provided).
-        """
-        from google.genai import types
-
-        words_list = ", ".join(request.words)
-        context_prompt = ""
-        if request.context_text:
-            context_prompt = f"\n\nContext where these words appeared (use this to help define and construct sentences if applicable):\n{request.context_text}"
-            
-        prompt = f"""
-        You are a German language expert. Enrich the following list of German words:
-        {words_list}
-        {context_prompt}
-        
-        For each word, provide:
-        1. The original word as provided.
-        2. The lemma: the base/lemmatized dictionary form (e.g. 'fuhren' -> 'fahren').
-        3. A clear definition in English.
-        4. An example sentence in German using the lemma. If context was provided, try to use the original sentence or a variation of it.
-        5. The English translation of the example sentence.
-        """
-
-        response = self.client.models.generate_content(
-            model=self.model_id,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=EnrichResponse,
-                temperature=0.1,
-            ),
-        )
-        
-        return EnrichResponse.model_validate_json(response.text)
-
     def build_deck_from_text(self, request: DeckBuildRequest) -> DeckBuildResponse:
         """
         Builds an EN<->DE deck from pasted text.
@@ -94,6 +55,8 @@ class AIService:
         - Return at most {request.max_cards} cards.
         - Keep text concise and natural for learners.
         - id should be short and stable for the pair.
+        - Provide brief English and German definitions of the selected sense, without repeating the answer.
+        - Provide a distinct synonym in each language when a natural synonym fits this sense. Otherwise use null.
 
         Input:
         source_language={source_hint}
@@ -148,6 +111,10 @@ class AIService:
                     target_text=target_text,
                     source_lang=source_lang,
                     target_lang=target_lang,
+                    definition_en=(card.definition_en or "").strip() or None,
+                    definition_de=(card.definition_de or "").strip() or None,
+                    synonym_en=(card.synonym_en or "").strip() or None,
+                    synonym_de=(card.synonym_de or "").strip() or None,
                 )
             )
 

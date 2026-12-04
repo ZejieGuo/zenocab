@@ -1,0 +1,34 @@
+.game-layout { max-width: 860px; }
+.game-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 15px 0 21px; }
+.game-heading h1 { font-size: clamp(2.4rem, 6vw, 3.7rem); overflow-wrap: anywhere; }
+.game-heading p { margin-top: 9px; color: var(--muted); }
+.game-panel { padding: 22px; border-radius: 19px; color: #fff; background: #263d2d; }
+.game-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 8px; font-size: .9rem; }
+.game-progress span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+progress { grid-column: 1 / -1; width: 100%; height: 12px; accent-color: #cbe77d; }
+.game-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; min-height: 360px; margin-top: 18px; }
+.game-board > div { min-width: 0; background: #304b36; border-radius: 13px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 13px; }
+.game-board h2 { font-size: .95rem; font-weight: 650; margin-bottom: 5px; }
+.bubble { max-width: 100%; overflow-wrap: anywhere; min-width: min(112px, 100%); min-height: 47px; padding: 7px 15px; font-weight: 700; border: 2px solid transparent; border-radius: 14px; animation: arrive .25s ease-out; }
+.bubble:focus-visible { outline-color: #fff; }
+.bubble[aria-pressed="true"] { border-color: #18331e; outline: 2px solid #fff; }
+.source-bubble { background: #dbedb3; color: #23361f; }
+.target-bubble { background: #e5dcfa; color: #382557; }
+.bubble.wrong { background: #f6ddab; color: #593908; }
+.game-note { display: flex; align-items: center; gap: 7px; min-height: 24px; margin-top: 14px; color: #e1ebdd; font-size: .875rem; }
+.round-complete { min-height: 330px; display: grid; place-content: center; justify-items: center; gap: 15px; text-align: center; }
+@keyframes arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
+@media (max-width: 420px) {
+  .game-heading { align-items: flex-start; flex-wrap: wrap; }
+  .game-panel, .game-board > div { padding: 10px; }
+  .game-board { gap: 8px; }
+  .bubble { padding-inline: 8px; }
+}
+.practice-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 14px; }
+.practice-choice, .practice-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 650; }
+.practice-toggle input { width: 17px; height: 17px; accent-color: var(--dark-green); }
+.bubble-lane { width: 100%; display: grid; justify-items: center; padding-block: 4px; }
+.bubble img:not([hidden]) { display: block; margin: auto; }
+.game-credits { margin-top: 10px; font-size: .85rem; color: var(--muted); }
+.game-credits a { color: var(--dark-green); }

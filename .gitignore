@@ -1,4 +1,4 @@
-# Documentation
+# Internal Product Documentation
 docs/
 
 # macOS
@@ -9,7 +9,13 @@ __pycache__/
 *.py[cod]
 *$py.class
 .venv/
-.env
 
-# Rust
-**/target/
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Frontend dependencies, build output, and local overrides
+/web/**/node_modules/
+/web/**/dist/
+/web/**/*.local

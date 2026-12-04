@@ -1,0 +1,42 @@
+# Zenocab Web
+
+Zenocab’s React and TypeScript app for building English–German vocabulary decks and practicing with a timed matching game. The sample deck works without the API. Saved sessions and practice history live in the current browser. Sessions share vocabulary records and keep their own language direction. Existing browser saves migrate when you next change a deck.
+
+Practice supports translations, definitions, synonyms, and locally illustrated picture clues when those are available for a card. The first time you select **Play sample**, it opens with one untimed match before the timed deck. Later visits start the timed deck immediately. Adaptive difficulty uses per-pair FSRS stability to shorten the match window for practiced vocabulary. The design captures and regeneration command are in [design](design/README.md).
+
+## Run locally
+
+Use Node.js 22.18+ and npm. From this directory:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the Local URL printed by Vite. To generate decks from pasted text, a webpage link, or an imported TXT/CSV file, start the existing backend in a second terminal. From the repository root:
+
+```sh
+cd backend
+uv sync
+uv run uvicorn scripts.run_server:app --host 127.0.0.1 --port 8000
+```
+
+Set `GEMINI_API_KEY` in `backend/.env` or the backend process environment. The key stays on the server. Vite proxies `/api` to `http://127.0.0.1:8000` by default. Set `ZENOCAB_API_TARGET` in the Vite process environment or `web/.env.local` to override it.
+
+## Code structure
+
+- `src/main.tsx` mounts React. `src/app/` owns the shell, navigation, and shared styles.
+- `src/features/studio/` owns import, deck generation, and session management UI.
+- `src/features/decks/` defines the vocabulary model and the browser storage format.
+- `src/features/practice/` owns the matching game, tutorial, practice history, and sample deck.
+- `src/shared/` contains utilities used across features. Node tests in `test/` cover the API request shape, storage migration and failure, and gameplay rules.
+
+## Check and build
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+The static build goes in `dist/`. For deployment, serve `/api` from the same origin by proxying to the Python backend. A separate API origin can be configured at build time with `VITE_ZENOCAB_API_BASE` and must allow requests from the frontend origin.
