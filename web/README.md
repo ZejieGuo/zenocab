@@ -21,7 +21,18 @@ uv sync
 uv run uvicorn scripts.run_server:app --host 127.0.0.1 --port 8000
 ```
 
-Set `GEMINI_API_KEY` in `backend/.env` or the backend process environment. The key stays on the server. Vite proxies `/api` to `http://127.0.0.1:8000` by default. Set `ZENOCAB_API_TARGET` in the Vite process environment or `web/.env.local` to override it.
+Set `OPENROUTER_API_KEY` in `backend/.env` using [OpenRouter API Keys](https://openrouter.ai/settings/keys). The default `OPENROUTER_MODEL=openrouter/free` uses OpenRouter’s rate-limited [free models router](https://openrouter.ai/docs/guides/routing/routers/free-router). The backend keeps the key on the server.
+
+To switch models, edit `OPENROUTER_MODEL` in `backend/.env` and restart the backend. For a one-off comparison, override the setting in the launch command:
+
+```sh
+OPENROUTER_MODEL=mistralai/mistral-small-3.2-24b-instruct \
+  uv run uvicorn scripts.run_server:app --host 127.0.0.1 --port 8000
+```
+
+Use the [structured-output model catalog](https://openrouter.ai/models?supported_parameters=structured_outputs) for model IDs and current prices. The backend requests a strict deck schema and asks OpenRouter to prioritize lower-priced compatible providers for the selected model.
+
+Vite proxies `/api` to `http://127.0.0.1:8000` by default. Set `ZENOCAB_API_TARGET` in the Vite process environment or `web/.env.local` to override it.
 
 ## Code structure
 

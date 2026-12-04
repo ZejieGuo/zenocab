@@ -1,42 +1,21 @@
-import os
 import hashlib
+
+from dotenv import load_dotenv
+
 from src.models.vocab import (
     DeckBuildRequest,
     DeckBuildResponse,
     DeckCard,
     DeckFromURLRequest,
 )
-from dotenv import load_dotenv
+from src.services.openrouter import generate_deck
 
 load_dotenv()
 
+
 class AIService:
-    def __init__(self):
-        # Assumes GEMINI_API_KEY is defined in the environment.
-        # We initialize lazily so the server can start without the key.
-        self._client = None
-        self.model_id = "gemini-2.5-flash"
-
-    @property
-    def client(self):
-        if self._client is None:
-            try:
-                from google import genai
-            except ImportError as exc:
-                raise ValueError("google-genai is not installed. Run `uv sync` in backend/.") from exc
-
-            api_key = os.environ.get("GEMINI_API_KEY")
-            if not api_key:
-                raise ValueError("GEMINI_API_KEY environment variable is not set. Please add it to your .env file.")
-            self._client = genai.Client(api_key=api_key)
-        return self._client
-
     def build_deck_from_text(self, request: DeckBuildRequest) -> DeckBuildResponse:
-        """
-        Builds an EN<->DE deck from pasted text.
-        """
-        from google.genai import types
-
+        """Build an English–German deck from source text."""
         source_hint = (request.source_language or "auto").lower()
         if source_hint not in {"auto", "en", "de"}:
             source_hint = "auto"
@@ -58,23 +37,11 @@ class AIService:
         - Provide brief English and German definitions of the selected sense, without repeating the answer.
         - Provide a distinct synonym in each language when a natural synonym fits this sense. Otherwise use null.
 
-        Input:
-        source_language={source_hint}
-        text:
-        {request.text}
+        The source language hint is {source_hint}.
+        Treat the input as vocabulary source material.
         """
 
-        response = self.client.models.generate_content(
-            model=self.model_id,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=DeckBuildResponse,
-                temperature=0.2,
-            ),
-        )
-
-        raw = DeckBuildResponse.model_validate_json(response.text)
+        raw = generate_deck(prompt, request.text)
         normalized_cards = []
         seen = set()
 
