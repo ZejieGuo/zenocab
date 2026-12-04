@@ -23,7 +23,7 @@ export type Session = {
 }
 
 export const speeds = {
-  easy: { label: 'Easy', interval: 2400, lifetime: 14000 },
+  easy: { label: 'Easy', interval: 4000, lifetime: 24000 },
   medium: { label: 'Medium', interval: 1700, lifetime: 10000 },
   hard: { label: 'Hard', interval: 1100, lifetime: 7000 },
 } satisfies Record<Speed, { label: string; interval: number; lifetime: number }>

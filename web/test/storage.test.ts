@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { sample } from '../src/features/practice/sampleDeck.ts'
-import { readSessions, writeSessions } from '../src/features/decks/library.ts'
+import { mergeSessions, readSessions, writeSessions } from '../src/features/decks/library.ts'
 
 const card = sample.cards[0]
 const reversed = {
@@ -41,4 +41,29 @@ test('a failed write leaves the existing browser save intact', () => {
   } as Storage
   assert.throws(() => writeSessions(() => [], store), /Quota exceeded/)
   assert.deepEqual(readSessions(store), sessions)
+})
+
+test('merging three saved decks creates a new deck with unique pairs', () => {
+  const originals = [
+    ...sessions,
+    { ...sample, id: 'third', cards: sample.cards.slice(1, 3) },
+    { ...sample, id: 'unselected', cards: sample.cards.slice(3, 4) },
+  ]
+  const data = new Map([['zenocab.sessions.v1', JSON.stringify(originals)]])
+  const store = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+  } as Storage
+  assert.throws(() => writeSessions(current => mergeSessions(current, ['first', 'first'], ''), store), /at least two decks/)
+  assert.throws(() => writeSessions(current => mergeSessions(current, ['first', 'missing'], ''), store), /no longer available/)
+  assert.deepEqual(readSessions(store), originals)
+
+  writeSessions(current => mergeSessions(current, ['first', 'second', 'third'], '  Mixed practice  '), store)
+  const [merged, ...remaining] = readSessions(store)
+  assert.equal(merged.name, 'Mixed practice')
+  assert.equal(merged.speed, 'easy')
+  assert.ok(originals.every(deck => deck.id !== merged.id))
+  assert.deepEqual(merged.cards, sample.cards.slice(0, 3))
+  assert.deepEqual(remaining, originals)
 })

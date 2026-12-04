@@ -19,8 +19,8 @@ function shuffle(length: number) {
   return indices
 }
 
-export function Game({ session, tutorial, onExit, onPractice }: {
-  session: Session; tutorial: boolean; onExit: () => void; onPractice: () => void
+export function Game({ session, tutorial, backLabel, onExit, onPractice }: {
+  session: Session; tutorial: boolean; backLabel: string; onExit: () => void; onPractice: () => void
 }) {
   const [mode, setMode] = useState<Mode>('translation')
   const [attempt, setAttempt] = useState(0)
@@ -53,7 +53,7 @@ export function Game({ session, tutorial, onExit, onPractice }: {
 
   return (
     <main className="layout game-layout">
-      <button type="button" className="text-button" onClick={onExit}><ArrowLeft size={17} /> Studio</button>
+      <button type="button" className="text-button" onClick={onExit}><ArrowLeft size={17} /> {backLabel}</button>
       <div className="game-heading">
         <div>
           <h1 className="display-heading" tabIndex={-1} ref={title}>{tutorial ? 'Try a match' : session.name}</h1>

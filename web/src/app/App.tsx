@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Layers3 } from 'lucide-react'
 import type { Session } from '../features/decks/deck.ts'
 import { Game } from '../features/practice/Game.tsx'
 import { sample } from '../features/practice/sampleDeck.ts'
@@ -24,8 +23,8 @@ export function App() {
     setSection(target)
     setPlaying(null)
     requestAnimationFrame(() => {
-      if (target === 'studio') window.scrollTo({ top: 0 })
-      if (target === 'decks') document.getElementById('saved-heading')?.focus()
+      window.scrollTo({ top: 0 })
+      if (target === 'decks') document.getElementById('saved-heading')?.focus({ preventScroll: true })
     })
   }
 
@@ -49,24 +48,24 @@ export function App() {
       <header className="site-header">
         <div className="header-inner">
           <button className="brand" onClick={() => navigate('studio')}>
-            <span className="brand-mark"><Layers3 size={19} strokeWidth={2.2} /></span> zenocab
+            <img className="brand-mark" src={import.meta.env.BASE_URL + 'cat-head.svg'} alt="" width={36} height={36} /> zenocab
           </button>
           <nav aria-label="Main navigation">
-            <button className={section === 'studio' && !playing ? 'active' : ''} onClick={() => navigate('studio')}>Studio</button>
-            <button className={section === 'decks' && !playing ? 'active' : ''} onClick={() => navigate('decks')}>My decks</button>
+            <button aria-current={section === 'studio' && !playing ? 'page' : undefined} onClick={() => navigate('studio')}>Studio</button>
+            <button aria-current={section === 'decks' && !playing ? 'page' : undefined} onClick={() => navigate('decks')}>My decks</button>
           </nav>
-          <div className="language-pair"><span>DE</span><span className="pair-rule" /><span>EN</span></div>
         </div>
       </header>
 
       <div hidden={!!playing}>
-        <Studio onPlay={play} />
+        <Studio decksOnly={section === 'decks'} onShowStudio={() => setSection('studio')} onPlay={play} />
       </div>
       {playing && (
         <Game
           key={`${playing.session.id}-${playing.tutorial}`}
           session={playing.session}
           tutorial={playing.tutorial}
+          backLabel={section === 'decks' ? 'My decks' : 'Studio'}
           onExit={() => navigate(section)}
           onPractice={continueToTimedSample}
         />

@@ -1,4 +1,4 @@
-import { fillMissingClues, isCard, isSession, pairKey, type Card, type Language, type Session } from './deck.ts'
+import { fillMissingClues, isCard, isSession, mergeCards, nextSessionName, pairKey, type Card, type Language, type Session } from './deck.ts'
 import { withStorageLock } from '../../shared/storageLock.ts'
 
 const legacyKey = 'zenocab.sessions.v1'
@@ -74,4 +74,15 @@ export function writeSessions(update: (sessions: Session[]) => Session[], store:
 
 export function updateLibrary(update: (sessions: Session[]) => Session[]) {
   return withStorageLock(storageKey, () => writeSessions(update))
+}
+
+export function mergeSessions(sessions: Session[], ids: string[], name: string): Session[] {
+  const selectedIds = new Set(ids)
+  if (selectedIds.size < 2) throw new Error('Choose at least two decks to merge.')
+  const selected = sessions.filter(session => selectedIds.has(session.id))
+  if (selected.length !== selectedIds.size) throw new Error('A selected deck is no longer available. Choose your decks again.')
+  const cards = mergeCards([], selected.flatMap(session => session.cards))
+  if (!cards.length) throw new Error('The selected decks have no vocabulary pairs.')
+
+  return [{ id: crypto.randomUUID(), name: name.trim() || nextSessionName(sessions), cards, speed: 'easy', updatedAt: Date.now() }, ...sessions]
 }

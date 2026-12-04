@@ -6,7 +6,7 @@ import { matchGrade, practicedIndices, saveMatch } from '../src/features/practic
 import { advanceRound, chooseBubble, nextRoundEvent, startGuidedRound, startRound } from '../src/features/practice/round.ts'
 
 test('each speed reveals clues one at a time after the opening words', () => {
-  for (const [speed, interval] of [['easy', 2400], ['medium', 1700], ['hard', 1100]] as const) {
+  for (const [speed, interval] of [['easy', 4000], ['medium', 1700], ['hard', 1100]] as const) {
     let round = startRound([0, 1, 2, 3], speed, 0)
     assert.deepEqual(round.active.map(pair => pair.index), [0, 1, 2])
     assert.ok(round.active.every(pair => !pair.targetVisible))
@@ -45,10 +45,11 @@ test('FSRS state reloads across reviews and identifies a practiced pair', () => 
   assert.ok(matchGrade(100, true) < matchGrade(100, false))
 })
 
-test('practiced pairs get a shorter match window', () => {
-  const normal = advanceRound(startRound([0], 'easy', 0), 'easy', 2400)
-  const adaptive = advanceRound(startRound([0], 'easy', 0, [0]), 'easy', 2400)
-  assert.ok(adaptive.active[0].expires < normal.active[0].expires)
+test('Easy gives 24 seconds to match a new pair and 12 for a practiced pair', () => {
+  const normal = advanceRound(startRound([0], 'easy', 0), 'easy', 4000)
+  const adaptive = advanceRound(startRound([0], 'easy', 0, [0]), 'easy', 4000)
+  assert.equal(normal.active[0].expires, 28000)
+  assert.equal(adaptive.active[0].expires, 16000)
 })
 
 test('the sample intro offers one complete, untimed match', () => {

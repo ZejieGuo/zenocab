@@ -17,8 +17,8 @@ Open the Local URL printed by Vite. To generate decks from pasted text, a webpag
 
 ```sh
 cd backend
-uv sync
-uv run uvicorn scripts.run_server:app --host 127.0.0.1 --port 8000
+uv sync --locked
+.venv/bin/python -m uvicorn scripts.run_server:app --host 127.0.0.1 --port 8000
 ```
 
 Set `OPENROUTER_API_KEY` in `backend/.env` using [OpenRouter API Keys](https://openrouter.ai/settings/keys). The default `OPENROUTER_MODEL=openrouter/free` uses OpenRouter’s rate-limited [free models router](https://openrouter.ai/docs/guides/routing/routers/free-router). The backend keeps the key on the server.
@@ -27,7 +27,7 @@ To switch models, edit `OPENROUTER_MODEL` in `backend/.env` and restart the back
 
 ```sh
 OPENROUTER_MODEL=mistralai/mistral-small-3.2-24b-instruct \
-  uv run uvicorn scripts.run_server:app --host 127.0.0.1 --port 8000
+  .venv/bin/python -m uvicorn scripts.run_server:app --host 127.0.0.1 --port 8000
 ```
 
 Use the [structured-output model catalog](https://openrouter.ai/models?supported_parameters=structured_outputs) for model IDs and current prices. The backend requests a strict deck schema and asks OpenRouter to prioritize lower-priced compatible providers for the selected model.

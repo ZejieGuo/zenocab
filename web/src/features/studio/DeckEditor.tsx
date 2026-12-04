@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
-import { Check, ChevronDown, FileText, Layers3, Play, Sparkles, Upload } from 'lucide-react'
-import { nextSessionName, speedChoices, type Card, type Session, type SourceLanguage, type Speed } from '../decks/deck.ts'
+import { Check, ChevronDown, FileText, Layers3, Pencil, Play, Sparkles, Upload, X } from 'lucide-react'
+import { nextSessionName, pairKey, speedChoices, type Card, type Session, type SourceLanguage, type Speed } from '../decks/deck.ts'
 import { errorMessage } from '../../shared/errorMessage.ts'
 import { generateDeck } from './deckApi.ts'
 
@@ -23,6 +23,8 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
   const [input, setInput] = useState('')
   const [language, setLanguage] = useState<SourceLanguage>('auto')
   const [cards, setCards] = useState<Card[]>([])
+  const [editing, setEditing] = useState<number | null>(null)
+  const [editError, setEditError] = useState('')
   const [loading, setLoading] = useState(false)
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
@@ -33,10 +35,43 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
   const [speed, setSpeed] = useState<Speed>('easy')
   const importer = useRef<HTMLInputElement>(null)
   const review = useRef<HTMLElement>(null)
+  const cardCount = cards.length
 
   useEffect(() => {
-    if (cards.length) review.current?.focus()
-  }, [cards])
+    if (cardCount) review.current?.focus()
+  }, [cardCount])
+
+  function clearCards() {
+    setCards([])
+    setEditing(null)
+    setEditError('')
+  }
+
+  function finishEdit(index: number) {
+    setEditing(null)
+    setEditError('')
+    requestAnimationFrame(() => review.current?.querySelector<HTMLButtonElement>(`[data-edit-pair="${index}"]`)?.focus())
+  }
+
+  function applyEdit(event: FormEvent<HTMLFormElement>, index: number) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const source = fields.get('source')?.toString().trim()
+    const target = fields.get('target')?.toString().trim()
+    if (!source || !target) return
+
+    const card = cards[index]
+    const { id, source_lang, target_lang } = card
+    const edited = { id, source_lang, target_lang, source_text: source, target_text: target }
+    const key = pairKey(edited)
+    if (cards.some((other, position) => position !== index && pairKey(other) === key)) {
+      setEditError('This vocabulary pair is already in the deck.')
+      return
+    }
+    const updated = pairKey(card) === key ? { ...card, ...edited } : edited
+    setCards(current => current.map((other, position) => position === index ? updated : other))
+    finishEdit(index)
+  }
 
   async function importFile(file?: File) {
     if (!file) return
@@ -45,7 +80,7 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
       const text = await file.text()
       setInput(text)
       setError('')
-      setCards([])
+      clearCards()
       setNotice(`Imported ${file.name}`)
       requestAnimationFrame(() => sourceInput.current?.focus())
     } catch {
@@ -61,7 +96,7 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
     setLoading(true)
     setError('')
     setNotice('')
-    setCards([])
+    clearCards()
     try {
       setCards(await generateDeck(input, language))
       setName('')
@@ -76,13 +111,13 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!cards.length || saving) return
+    if (!cards.length || editing !== null || saving) return
     setSaving(true)
     setError('')
     try {
       const saved = await onSave({ cards, destination, name, speed })
       setNotice(`Saved ${saved.name} with ${saved.cards.length} pairs.`)
-      setCards([])
+      clearCards()
       setInput('')
       onPlay(saved)
     } catch (error) {
@@ -107,7 +142,7 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
                 <label key={value}>
                   <input type="radio" name="language" value={value} checked={language === value} onChange={() => {
                     setLanguage(value)
-                    setCards([])
+                    clearCards()
                     setError('')
                   }} />
                   <span>{label}</span>
@@ -119,7 +154,7 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
           <div className="textarea-wrap">
             <textarea id="source-text" ref={sourceInput} placeholder="Paste a paragraph, an article, or a link…" rows={6} value={input} disabled={loading || importing || saving} onChange={event => {
               setInput(event.target.value)
-              setCards([])
+              clearCards()
               setError('')
               setNotice('')
             }} />
@@ -146,7 +181,27 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
           </div>
           <ul className="card-preview">
             {cards.map((card, index) => (
-              <li key={index}><strong lang={card.source_lang}>{card.source_text}</strong><span lang={card.target_lang}>{card.target_text}</span></li>
+              <li key={index}>
+                {editing === index ? (
+                  <form className="pair-edit" aria-label={`Edit pair ${index + 1}`} onChange={() => setEditError('')} onSubmit={event => applyEdit(event, index)} onKeyDown={event => {
+                    if (event.key === 'Escape') finishEdit(index)
+                  }}>
+                    <input className="text-input" name="source" lang={card.source_lang} aria-label="Source word or phrase" defaultValue={card.source_text} required pattern={String.raw`.*\S.*`} autoFocus />
+                    <input className="text-input" name="target" lang={card.target_lang} aria-label="Translation" defaultValue={card.target_text} required pattern={String.raw`.*\S.*`} />
+                    <div className="pair-actions">
+                      <button className="icon-button" type="submit" aria-label="Apply edits" title="Apply edits"><Check size={15} /></button>
+                      <button className="icon-button" type="button" aria-label="Cancel editing" title="Cancel editing" onClick={() => finishEdit(index)}><X size={15} /></button>
+                    </div>
+                    {editError && <p role="alert" className="error">{editError}</p>}
+                  </form>
+                ) : (
+                  <>
+                    <strong lang={card.source_lang}>{card.source_text}</strong>
+                    <span lang={card.target_lang}>{card.target_text}</span>
+                    <button className="icon-button pair-pencil" type="button" aria-label={`Edit ${card.source_text} – ${card.target_text}`} title="Edit pair" data-edit-pair={index} disabled={saving || editing !== null} onClick={() => setEditing(index)}><Pencil size={15} /></button>
+                  </>
+                )}
+              </li>
             ))}
           </ul>
           <form onSubmit={save}>
@@ -170,7 +225,7 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
                 {speedChoices.map(([value, option]) => <option key={value} value={value}>{option.label}</option>)}
               </select><ChevronDown size={16} />
             </div>
-            <button className="button primary save-button" type="submit" disabled={saving}><Play size={16} /> {destination ? 'Add to session and play' : 'Save and play'}</button>
+            <button className="button primary save-button" type="submit" disabled={saving || editing !== null}><Play size={16} /> {destination ? 'Add to session and play' : 'Save and play'}</button>
             {error && <p role="alert" className="error">{error}</p>}
           </form>
         </section>
