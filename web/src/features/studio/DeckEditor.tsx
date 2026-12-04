@@ -78,6 +78,7 @@ export function DeckEditor({ sessions, sourceInput, onSave, onPlay }: Props) {
     event.preventDefault()
     if (!cards.length || saving) return
     setSaving(true)
+    setError('')
     try {
       const saved = await onSave({ cards, destination, name, speed })
       setNotice(`Saved ${saved.name} with ${saved.cards.length} pairs.`)
